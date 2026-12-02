@@ -43,3 +43,7 @@ body.is-performing{overflow:hidden}body.is-performing>.app{display:none}#perform
 
 /* Structured lyrics documents retain sections and aligned chords. */
 .lyrics-text{font-size:var(--chord-size,27px);white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.lyrics-chords-table{border-collapse:collapse;table-layout:fixed;width:100%;margin:12px 0;white-space:normal;font-size:inherit}.lyrics-chords-table th,.lyrics-chords-table td{border:1px solid var(--line);padding:.35em .45em;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:normal}.lyrics-chords-table .song-section-name{color:var(--section);background:var(--panel);font-weight:650;text-align:center;height:1.6em}.lyrics-chords-table .section-chords{width:28%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent)}.lyrics-chords-table .section-lyrics{width:72%}.lyric-paragraph:empty{min-height:.5em}.performance-chord-text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--chord-size,27px);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+
+/* Rapid button taps activate controls without double-tap viewport zoom.
+   Pinch zoom remains available; drag handles retain touch-action:none. */
+button:not(.drag-handle){touch-action:manipulation}

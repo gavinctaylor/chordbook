@@ -1,33 +1,9 @@
-CHORDBOOK VERSION 11 — LYRICS & CHORDS
+CHORDBOOK 11.1 — RAPID BUTTON TAPS
 
-Upload all seven app files in this folder to your existing GitHub app folder,
-replacing the matching files. Keep all other files, including setlist-model.js.
-This update assumes version 10 is already installed.
+Replace the four included app files in GitHub. Keep all other files.
+After deployment, open the app online and load the update. The footer should
+say Public version 11.1. No document reimport is needed.
 
-After GitHub Pages updates, open Chordbook online and load the updated app
-when prompted. Check the footer shows Public version 11.
-
-IMPORTANT: Reimport the reformatted .docx under Settings → Lyrics & Chords,
-or use Update from Google after replacing your Google Doc with its table
-version. Previously saved imports contain flattened text; their original
-column layout cannot be recovered without a fresh import.
-
-DOCUMENT FORMAT
-Keep each Artist — Song title in Heading 1 above its table.
-Use a merged row spanning both columns for the section name.
-The following row has chords on the left and lyrics on the right.
-Repeat those rows for each section. Blank chords and section names are fine.
-Plain-text lyrics documents and older saved entries still display normally.
-Highlight colours continue to follow the selected colour scheme.
-
-The Lyrics & Chords view shows these tables in rehearsal and performance.
-The separate Chords view continues to show your spreadsheet chord charts.
-You do not need a chords spreadsheet to use the document's chords and lyrics.
-Text-size buttons apply to both table columns. Setlists and pedal controls
-remain available. Data and tables are saved locally for offline use.
-
-Checks completed: real 164-entry master document import (131 with content),
-section rows and columns, Google Docs table structure and merged cells,
-highlight regression checks, plain-text compatibility, saved-data roundtrip,
-lyrics-only catalog, shared lyrics for multiple keys, and JavaScript syntax.
-Please check table readability and performance navigation on your iPad.
+Buttons now disable double-tap viewport zoom while preserving pinch zoom.
+This covers rehearsal and performance + / − controls. Drag handles retain
+their existing touch behaviour. Please test rapid taps on your iPad.
