@@ -3,28 +3,26 @@
 window.LyricsLibrary=(()=>{
   function normalize(text){return String(text).normalize('NFKC').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim().toLocaleLowerCase('en');}
   function aliases(song){return [' - ',' | ',': '].map(join=>normalize(song.artist+join+song.song));}
+  function paragraphRuns(p){return (p.elements||[]).filter(e=>e.textRun).map(e=>{
+    const run=e.textRun,rgb=run.textStyle?.backgroundColor?.color?.rgbColor;
+    const highlight=rgb?'#'+['red','green','blue'].map(k=>Math.round(Math.max(0,Math.min(1,Number(rgb[k])||0))*255).toString(16).padStart(2,'0')).join(''):null;
+    return {text:String(run.content||'').replace(/\r/g,''),highlight};
+  });}
+  function trimRuns(runs){const raw=runs.map(r=>r.text).join(''),start=raw.length-raw.trimStart().length,end=raw.trimEnd().length;let offset=0;
+    return runs.flatMap(run=>{const from=Math.max(0,start-offset),to=Math.min(run.text.length,end-offset);offset+=run.text.length;return to>from?[{...run,text:run.text.slice(from,to)}]:[];});}
+  function cellRuns(items){return (items||[]).flatMap(item=>item.paragraph?paragraphRuns(item.paragraph):item.table?(item.table.tableRows||[]).flatMap(row=>(row.tableCells||[]).flatMap(cell=>cellRuns(cell.content))):[]);}
   function parseDocument(doc){
     const entries=[];let current=null,headingCount=0;
-    function finish(){if(current){
-      const raw=current.runs.map(r=>r.text).join(''),start=raw.length-raw.trimStart().length,end=raw.trimEnd().length;
-      let offset=0;current.runs=current.runs.flatMap(run=>{const from=Math.max(0,start-offset),to=Math.min(run.text.length,end-offset);offset+=run.text.length;return to>from?[{text:run.text.slice(from,to),highlight:run.highlight}]:[];});
-      current.text=raw.trim();entries.push(current);current=null;
-    }}
+    function finish(){if(current){current.runs=trimRuns(current.runs);current.text=current.runs.map(r=>r.text).join('');entries.push(current);current=null;}}
     function content(items){for(const item of items||[]){
-      if(item.paragraph){
-        const p=item.paragraph,text=(p.elements||[]).map(e=>e.textRun?.content||'').join('');
-        if(p.paragraphStyle?.namedStyleType==='HEADING_1'){
-          finish();const heading=text.trim();if(heading){headingCount++;current={heading,runs:[]};}
-        }else if(current)for(const element of p.elements||[]){
-          const run=element.textRun;if(!run)continue;
-          const rgb=run.textStyle?.backgroundColor?.color?.rgbColor;
-          const highlight=rgb?'#'+['red','green','blue'].map(k=>Math.round(Math.max(0,Math.min(1,Number(rgb[k])||0))*255).toString(16).padStart(2,'0')).join(''):null;
-          const value=String(run.content||'').replace(/\r/g,'');
-          const last=current.runs[current.runs.length-1];
-          if(last&&last.highlight===highlight)last.text+=value;else current.runs.push({text:value,highlight});
-        }
-      }else if(item.table){for(const row of item.table.tableRows||[])for(const cell of row.tableCells||[])content(cell.content);}
-      // Tables of contents and repeating page headers are deliberately excluded.
+      if(item.paragraph){const p=item.paragraph,runs=paragraphRuns(p),text=runs.map(r=>r.text).join('');
+        if(p.paragraphStyle?.namedStyleType==='HEADING_1'){finish();const heading=text.trim();if(heading){headingCount++;current={heading,runs:[],blocks:[]};}}
+        else if(current){current.runs.push(...runs);current.blocks.push({type:'paragraph',runs});}
+      }else if(item.table&&current){
+        const rows=(item.table.tableRows||[]).map(row=>({cells:(row.tableCells||[]).map(cell=>({runs:trimRuns(cellRuns(cell.content)),span:Math.max(1,Number(cell.tableCellStyle?.columnSpan)||1)}))}));
+        current.blocks.push({type:'table',rows});
+        for(const row of rows)for(const cell of row.cells)current.runs.push(...cell.runs,{text:'\n',highlight:null});
+      }
     }}
     function tab(t){finish();content(t.documentTab?.body?.content);finish();for(const child of t.childTabs||[])tab(child);}
     if(doc.tabs?.length)doc.tabs.forEach(tab);else{content(doc.body?.content);finish();}
@@ -66,7 +64,7 @@ window.LyricsLibrary=(()=>{
     const colours=new Map();for(const entry of entries||[])for(const run of entry.runs||[])if(/^#[0-9a-f]{6}$/i.test(run.highlight||'')&&!colours.has(run.highlight))colours.set(run.highlight,colours.size);
     return colours;
   }
-  function render(element,entry,colours){
+  function renderRuns(element,entry,colours){
     element.replaceChildren();
     if(!Array.isArray(entry?.runs)||entry.runs.map(r=>r.text).join('')!==entry.text){element.textContent=entry?.text||'';return;}
     for(const run of entry.runs){
@@ -81,6 +79,28 @@ window.LyricsLibrary=(()=>{
         const luminance=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2];mark.style.color=luminance>0.179?'#000000':'#ffffff';
       }
       element.append(mark);
+    }
+  }
+  function render(element,entry,colours=new Map()){
+    if(!entry?.blocks?.some(b=>b.type==='table')){renderRuns(element,entry,colours);return;}
+    element.replaceChildren();
+    function fill(target,runs){renderRuns(target,{runs,text:runs.map(r=>r.text).join('')},colours);}
+    for(const block of entry.blocks){
+      if(block.type==='paragraph'){const p=document.createElement('div');p.className='lyric-paragraph';fill(p,block.runs);element.append(p);continue;}
+      if(block.type!=='table')continue;
+      const table=document.createElement('table');table.className='lyrics-chords-table';table.setAttribute('aria-label','Song sections, chords and lyrics');
+      const columns=document.createElement('colgroup');for(const width of ['28%','72%']){const col=document.createElement('col');col.style.width=width;columns.append(col);}table.append(columns);
+      const body=document.createElement('tbody');
+      for(const row of block.rows){
+        const cells=row.cells.filter(c=>c.runs.some(r=>r.text.trim())||c.span>1);
+        // Google can include empty placeholder cells after a merged cell.
+        const section=row.cells.length===1||(cells.length===1&&cells[0].span>1);
+        const tr=document.createElement('tr');
+        if(section){const td=document.createElement('th');td.colSpan=2;td.scope='colgroup';td.className='song-section-name';fill(td,(cells[0]||row.cells[0]).runs);tr.append(td);}
+        else{row.cells.forEach((cell,i)=>{const td=document.createElement('td');td.className=i===0?'section-chords':'section-lyrics';fill(td,cell.runs);tr.append(td);});}
+        body.append(tr);
+      }
+      table.append(body);element.append(table);
     }
   }
   return {normalize,parseDocument,match,catalog,highlightColours,render};

@@ -44,11 +44,11 @@ function renderSongs(){
     const lyricEntry=lyricMatches.get(visibleSongs.indexOf(s)),text=lyricEntry?.text;
     card.append(heading);
     if(text&&!String(s.chords||'').trim()){
-      const lyrics=document.createElement('pre');lyrics.className='lyrics-text';LyricsLibrary.render(lyrics,lyricEntry,highlightColours);card.append(lyrics);
+      const lyrics=document.createElement('div');lyrics.className='lyrics-text';LyricsLibrary.render(lyrics,lyricEntry,highlightColours);card.append(lyrics);
     }else if(text){
       const views=document.createElement('div');views.className='song-views';views.setAttribute('role','group');views.setAttribute('aria-label',s.song+' view');
-      const chordButton=document.createElement('button'),lyricsButton=document.createElement('button'),lyrics=document.createElement('pre');
-      chordButton.textContent='Chords';lyricsButton.textContent='Lyrics';lyrics.className='lyrics-text';LyricsLibrary.render(lyrics,lyricEntry,highlightColours);lyrics.hidden=true;
+      const chordButton=document.createElement('button'),lyricsButton=document.createElement('button'),lyrics=document.createElement('div');
+      chordButton.textContent='Chords';lyricsButton.textContent='Lyrics & Chords';lyrics.className='lyrics-text';LyricsLibrary.render(lyrics,lyricEntry,highlightColours);lyrics.hidden=true;
       [chordButton,lyricsButton].forEach(b=>{b.type='button';b.className='secondary';});
       chordButton.setAttribute('aria-pressed','true');lyricsButton.setAttribute('aria-pressed','false');
       function showLyrics(show){chords.hidden=show;lyrics.hidden=!show;chordButton.setAttribute('aria-pressed',String(!show));lyricsButton.setAttribute('aria-pressed',String(show));}
@@ -194,7 +194,7 @@ $('reload-app').addEventListener('click',()=>location.reload());
 if('serviceWorker' in navigator){
   const checkVersion=()=>{
     const controller=navigator.serviceWorker.controller;if(!controller)return;
-    const channel=new MessageChannel();channel.port1.onmessage=e=>{if(e.data.version&&e.data.version!=='chordbook-public-v10')$('app-update').hidden=false;channel.port1.close();};
+    const channel=new MessageChannel();channel.port1.onmessage=e=>{if(e.data.version&&e.data.version!=='chordbook-public-v11')$('app-update').hidden=false;channel.port1.close();};
     controller.postMessage({type:'CHECK_OFFLINE'},[channel.port2]);
   };
   navigator.serviceWorker.addEventListener('controllerchange',checkVersion);

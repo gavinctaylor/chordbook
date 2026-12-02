@@ -53,12 +53,20 @@ window.DocxLyrics=(()=>{
     }
     const doc=xml(documentText),body=elements(doc,'body')[0];
     if(!body)throw Error('This file is not a supported Word document.');
-    return elements(body,'p').filter(p=>{for(let n=p.parentNode;n&&n!==body;n=n.parentNode)if(['del','moveFrom','txbxContent'].includes(n.localName))return false;return true;}).map(p=>{
+    function paragraph(p){
       const props=child(p,'pPr'),level=attr(child(props,'outlineLvl'),'val');
       const heading=level?level==='0':headingStyle(attr(child(props,'pStyle'),'val'));
       return {paragraph:{paragraphStyle:{namedStyleType:heading?'HEADING_1':'NORMAL_TEXT'},elements:[...runs(p,styleProperties(attr(child(props,'pStyle'),'val'))),{textRun:{content:'\n'}}]}};
-    });
+    }
+    function content(node){return Array.from(node.childNodes||[]).flatMap(n=>{
+      if(n.nodeType!==1||['del','moveFrom','txbxContent'].includes(n.localName))return [];
+      if(n.localName==='p')return [paragraph(n)];
+      if(n.localName==='tbl')return [{table:{tableRows:Array.from(n.childNodes).filter(r=>r.localName==='tr').map(row=>({tableCells:Array.from(row.childNodes).filter(c=>c.localName==='tc').map(cell=>({tableCellStyle:{columnSpan:Number(attr(child(child(cell,'tcPr'),'gridSpan'),'val'))||1},content:content(cell)}))}))}}];
+      return content(n);
+    });}
+    return content(body);
   }
+
   async function read(file){
     if(!/\.docx$/i.test(file.name))throw Error('Choose a .docx file. For older .doc or PDF files, first save or export a Word .docx copy with Heading 1 song titles.');
     if(file.size>10*1024*1024)throw Error('Please use a .docx file smaller than 10 MB.');

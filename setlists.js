@@ -126,10 +126,10 @@ window.ChordbookSetlists=(()=>{
     byId('performance-position').textContent=performance.name+' · '+(performance.index+1)+' / '+performance.queue.length;
     const hasLyrics=Boolean(lyrics?.text),hasChords=Boolean(song.chords?.trim());let mode=performance.mode;
     if(mode==='lyrics'&&!hasLyrics&&hasChords)mode='chords';else if(mode==='chords'&&!hasChords&&hasLyrics)mode='lyrics';
-    byId('performance-notice').textContent=mode!==performance.mode?'No '+performance.mode+' for this song; showing '+mode+'.':'';
+    byId('performance-notice').textContent=mode!==performance.mode?'No '+(performance.mode==='lyrics'?'Lyrics & Chords':'chords')+' for this song; showing '+(mode==='lyrics'?'Lyrics & Chords':'chords')+'.':'';
     byId('performance-chords').disabled=!hasChords;byId('performance-lyrics').disabled=!hasLyrics;
     byId('performance-chords').setAttribute('aria-pressed',String(mode==='chords'));byId('performance-lyrics').setAttribute('aria-pressed',String(mode==='lyrics'));
-    const content=byId('performance-content');content.className=mode==='lyrics'?'lyrics-text':'';
+    const content=byId('performance-content');content.className=mode==='lyrics'?'lyrics-text':'performance-chord-text';
     if(mode==='lyrics'&&hasLyrics)LyricsLibrary.render(content,lyrics,performance.colours);else if(hasChords)formatChords(content,song.chords);else content.textContent='No content is available for this song.';
     byId('performance-reader').scrollTop=0;
     byId('performance-prev').disabled=performance.index===0;byId('performance-next').disabled=performance.index===performance.queue.length-1;
